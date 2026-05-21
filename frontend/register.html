@@ -1,0 +1,639 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="Add and register new student face templates into the local database and ML engine via webcam capture or file upload.">
+    <title>Register Student - Smart Attendance System</title>
+    <link rel="stylesheet" href="style.css">
+    <style>
+        .tabs-header {
+            display: flex;
+            gap: 1rem;
+            margin-bottom: 1.5rem;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+            padding-bottom: 0.75rem;
+        }
+
+        .tab-btn {
+            background: transparent;
+            border: none;
+            color: var(--text-secondary);
+            font-size: 0.95rem;
+            font-weight: 700;
+            padding: 0.5rem 1rem;
+            cursor: pointer;
+            border-radius: 8px;
+            transition: all 0.3s ease;
+        }
+
+        .tab-btn:hover {
+            color: var(--text-primary);
+            background: rgba(255, 255, 255, 0.03);
+        }
+
+        .tab-btn.active {
+            color: var(--neon-blue);
+            background: rgba(0, 240, 255, 0.08);
+            text-shadow: var(--shadow-blue);
+        }
+
+        .tab-content {
+            display: none;
+            flex-direction: column;
+            gap: 1rem;
+            animation: fadeIn 0.4s ease;
+        }
+
+        .tab-content.active {
+            display: flex;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(5px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        /* Form Inputs Styling */
+        .form-group {
+            display: flex;
+            flex-direction: column;
+            gap: 0.5rem;
+        }
+
+        .form-group label {
+            font-size: 0.85rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            color: var(--text-secondary);
+        }
+
+        .form-group input {
+            background: rgba(15, 23, 42, 0.8);
+            border: 1px solid var(--card-border);
+            border-radius: 10px;
+            padding: 0.75rem 1rem;
+            color: var(--text-primary);
+            font-size: 0.95rem;
+            outline: none;
+            transition: all 0.3s ease;
+        }
+
+        .form-group input:focus {
+            border-color: var(--neon-blue);
+            box-shadow: 0 0 10px rgba(0, 240, 255, 0.2);
+        }
+
+        /* Dropzone Upload */
+        .dropzone-container {
+            border: 2px dashed var(--card-border);
+            border-radius: 12px;
+            padding: 2.5rem;
+            text-align: center;
+            background: rgba(15, 23, 42, 0.4);
+            cursor: pointer;
+            transition: all 0.3s ease;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 0.75rem;
+        }
+
+        .dropzone-container:hover, .dropzone-container.dragover {
+            border-color: var(--neon-purple);
+            background: rgba(189, 0, 255, 0.04);
+            box-shadow: 0 0 15px rgba(189, 0, 255, 0.1);
+        }
+
+        .dropzone-container svg {
+            stroke: var(--text-secondary);
+            transition: all 0.3s ease;
+        }
+
+        .dropzone-container:hover svg {
+            stroke: var(--neon-purple);
+            filter: drop-shadow(var(--shadow-purple));
+        }
+
+        /* Image Preview Panel */
+        .preview-panel {
+            width: 100%;
+            max-height: 250px;
+            border-radius: 10px;
+            overflow: hidden;
+            display: none;
+            position: relative;
+            background: #000;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            align-items: center;
+            justify-content: center;
+        }
+
+        .preview-panel img {
+            max-width: 100%;
+            max-height: 250px;
+            object-fit: contain;
+        }
+
+        .remove-preview-btn {
+            position: absolute;
+            top: 10px;
+            right: 10px;
+            background: rgba(255, 7, 58, 0.85);
+            border: none;
+            color: #fff;
+            padding: 0.35rem 0.7rem;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 0.75rem;
+            font-weight: 700;
+            transition: all 0.2s;
+        }
+
+        .remove-preview-btn:hover {
+            background: var(--neon-red);
+            box-shadow: 0 0 10px rgba(255, 7, 58, 0.4);
+        }
+
+        /* Webcam Panel */
+        .webcam-panel {
+            width: 100%;
+            aspect-ratio: 4/3;
+            background: #000;
+            border-radius: 12px;
+            overflow: hidden;
+            border: 2px solid rgba(56, 189, 248, 0.3);
+            position: relative;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .webcam-panel video {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            transform: scaleX(-1); /* Mirror view for natural interaction */
+        }
+
+        .webcam-controls {
+            display: flex;
+            gap: 1rem;
+            justify-content: center;
+            margin-top: 0.75rem;
+        }
+
+        /* Button design matching high aesthetics */
+        .btn-neon {
+            background: transparent;
+            border: 1px solid var(--neon-blue);
+            color: var(--neon-blue);
+            padding: 0.7rem 1.5rem;
+            font-size: 0.9rem;
+            font-weight: 800;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            border-radius: 10px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            box-shadow: 0 0 10px rgba(0, 240, 255, 0.1);
+        }
+
+        .btn-neon:hover {
+            background: var(--neon-blue);
+            color: #020617;
+            box-shadow: var(--shadow-blue);
+        }
+
+        .btn-neon-purple {
+            border-color: var(--neon-purple);
+            color: var(--neon-purple);
+            box-shadow: 0 0 10px rgba(189, 0, 255, 0.1);
+        }
+
+        .btn-neon-purple:hover {
+            background: var(--neon-purple);
+            color: #020617;
+            box-shadow: var(--shadow-purple);
+        }
+
+        .btn-submit {
+            background: linear-gradient(135deg, var(--neon-blue) 0%, var(--neon-purple) 100%);
+            border: none;
+            color: #ffffff;
+            font-weight: 800;
+            font-size: 1rem;
+            padding: 1rem;
+            border-radius: 12px;
+            cursor: pointer;
+            text-transform: uppercase;
+            letter-spacing: 1.5px;
+            transition: all 0.3s ease;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            gap: 0.75rem;
+            margin-top: 1rem;
+        }
+
+        .btn-submit:hover:not(:disabled) {
+            box-shadow: 0 0 25px rgba(0, 240, 255, 0.4), 0 0 25px rgba(189, 0, 255, 0.4);
+            transform: translateY(-2px);
+        }
+
+        .btn-submit:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        /* Success/Error Alerts styling */
+        .alert-box {
+            border-radius: 12px;
+            padding: 1rem;
+            font-size: 0.95rem;
+            display: none;
+            font-weight: 500;
+            line-height: 1.4;
+            margin-bottom: 1.5rem;
+            border: 1px solid transparent;
+            animation: fadeIn 0.4s ease;
+        }
+
+        .alert-box.success {
+            background: rgba(57, 255, 20, 0.08);
+            border-color: rgba(57, 255, 20, 0.3);
+            color: var(--neon-green);
+            box-shadow: 0 0 15px rgba(57, 255, 20, 0.1);
+        }
+
+        .alert-box.error {
+            background: rgba(255, 7, 58, 0.08);
+            border-color: rgba(255, 7, 58, 0.3);
+            color: var(--neon-red);
+            box-shadow: 0 0 15px rgba(255, 7, 58, 0.1);
+        }
+
+        /* Spinner */
+        .spinner {
+            width: 20px;
+            height: 20px;
+            border: 3px solid rgba(255, 255, 255, 0.3);
+            border-radius: 50%;
+            border-top-color: #fff;
+            animation: spin 1s ease-in-out infinite;
+            display: none;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+    </style>
+</head>
+<body>
+    <header>
+        <div class="logo">
+            <div class="logo-dot"></div>
+            SmartAttend AI
+        </div>
+        <nav>
+            <ul>
+                <li><a href="index.html">Live Monitor</a></li>
+                <li><a href="dashboard.html">Teacher Analytics</a></li>
+                <li><a href="register.html" class="active">Register Student</a></li>
+            </ul>
+        </nav>
+    </header>
+
+    <main>
+        <div style="margin-bottom: 2rem;">
+            <h1 style="font-size: 2rem; font-weight: 800; background: linear-gradient(135deg, #ffffff 0%, #94a3b8 100%); -webkit-background-clip: text; -webkit-text-fill-color: transparent; margin-bottom: 0.5rem;">
+                Student Template Registration
+            </h1>
+            <p style="color: var(--text-secondary); font-size: 0.95rem;">
+                Register student details and upload their face photo to enable real-time detection on the stream.
+            </p>
+        </div>
+
+        <div class="layout-split">
+            <!-- Left Side: Registration Input details -->
+            <div class="glass-card" style="display: flex; flex-direction: column; gap: 1.5rem; padding: 2rem;">
+                <h2 style="font-size: 1.25rem; font-weight: 700; border-bottom: 1px solid rgba(255,255,255,0.06); padding-bottom: 0.75rem;">
+                    Student Profile
+                </h2>
+
+                <div id="alert-msg" class="alert-box"></div>
+
+                <form id="register-form" onsubmit="submitRegistration(event)" style="display: flex; flex-direction: column; gap: 1.25rem;">
+                    <div class="form-group">
+                        <label for="roll_number">Roll Number / Unique ID</label>
+                        <input type="text" id="roll_number" placeholder="e.g. CS-101" required autocomplete="off">
+                    </div>
+
+                    <div class="form-group">
+                        <label for="student_name">Full Name</label>
+                        <input type="text" id="student_name" placeholder="e.g. Satwinder Kaur" required autocomplete="off">
+                    </div>
+
+                    <div class="form-group">
+                        <label for="student_class">Class / Section</label>
+                        <input type="text" id="student_class" placeholder="e.g. Class A" required autocomplete="off">
+                    </div>
+
+                    <button type="submit" id="btn-submit-form" class="btn-submit">
+                        <div class="spinner" id="btn-spinner"></div>
+                        <span>Register Student</span>
+                    </button>
+                </form>
+            </div>
+
+            <!-- Right Side: Camera or Upload Source -->
+            <div class="glass-card" style="display: flex; flex-direction: column; padding: 2rem;">
+                <div class="tabs-header">
+                    <button type="button" class="tab-btn active" onclick="switchTab('upload-tab')">Upload Photo</button>
+                    <button type="button" class="tab-btn" onclick="switchTab('webcam-tab')">Webcam Snap</button>
+                </div>
+
+                <!-- Tab 1: Upload Photo -->
+                <div id="upload-tab" class="tab-content active">
+                    <div class="dropzone-container" id="dropzone" onclick="document.getElementById('file-input').click()">
+                        <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                            <polyline points="17 8 12 3 7 8"></polyline>
+                            <line x1="12" y1="3" x2="12" y2="15"></line>
+                        </svg>
+                        <span style="font-weight: 700; color: var(--text-primary);">Drag & Drop photo here</span>
+                        <span style="font-size: 0.8rem; color: var(--text-secondary);">or click to browse from device (JPG/PNG)</span>
+                        <input type="file" id="file-input" accept="image/jpeg, image/png" style="display: none;" onchange="handleFileSelect(this)">
+                    </div>
+
+                    <div class="preview-panel" id="upload-preview-panel">
+                        <button type="button" class="remove-preview-btn" onclick="clearUploadPreview()">Remove</button>
+                        <img id="upload-preview-img" src="" alt="Face Photo Preview">
+                    </div>
+                </div>
+
+                <!-- Tab 2: Webcam Snap -->
+                <div id="webcam-tab" class="tab-content">
+                    <div class="webcam-panel">
+                        <div style="position: absolute; color: var(--text-secondary); font-size: 0.85rem;" id="webcam-status-label">
+                            Camera feed is closed. Click "Start Camera".
+                        </div>
+                        <video id="webcam-video" autoplay playsinline></video>
+                    </div>
+
+                    <div class="webcam-controls">
+                        <button type="button" class="btn-neon" id="webcam-toggle-btn" onclick="toggleWebcam()">Start Camera</button>
+                        <button type="button" class="btn-neon btn-neon-purple" id="webcam-capture-btn" onclick="captureWebcamSnap()" disabled>Snap Photo</button>
+                    </div>
+
+                    <div class="preview-panel" id="webcam-preview-panel" style="margin-top: 1rem;">
+                        <button type="button" class="remove-preview-btn" onclick="clearWebcamPreview()">Remove</button>
+                        <img id="webcam-preview-img" src="" alt="Webcam Snap Preview">
+                    </div>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <footer>
+        <p>&copy; 2026 Smart Attendance System with Emotion Detection. All rights reserved.</p>
+    </footer>
+
+    <!-- Hidden canvas for capturing frame from video stream -->
+    <canvas id="capture-canvas" style="display: none;"></canvas>
+
+    <script>
+        const API_BASE = "http://localhost:5000/api";
+        
+        // Active data store
+        let selectedImageData = null; // Will contain base64 or file reference
+        let webcamStream = null;
+
+        // Switching Tabs
+        function switchTab(tabId) {
+            document.querySelectorAll('.tab-btn').forEach(btn => btn.classList.remove('active'));
+            document.querySelectorAll('.tab-content').forEach(content => content.classList.remove('active'));
+
+            const activeBtn = Array.from(document.querySelectorAll('.tab-btn')).find(btn => 
+                (tabId === 'upload-tab' && btn.innerText.includes('Upload')) || 
+                (tabId === 'webcam-tab' && btn.innerText.includes('Webcam'))
+            );
+            if (activeBtn) activeBtn.classList.add('active');
+
+            const content = document.getElementById(tabId);
+            content.classList.add('active');
+
+            // Automatically clean webcam if switching back
+            if (tabId === 'upload-tab') {
+                stopWebcam();
+            }
+        }
+
+        // File Drag & Drop Handlers
+        const dropzone = document.getElementById('dropzone');
+        
+        ['dragenter', 'dragover'].forEach(eventName => {
+            dropzone.addEventListener(eventName, (e) => {
+                e.preventDefault();
+                dropzone.classList.add('dragover');
+            }, false);
+        });
+
+        ['dragleave', 'drop'].forEach(eventName => {
+            dropzone.addEventListener(eventName, (e) => {
+                e.preventDefault();
+                dropzone.classList.remove('dragover');
+            }, false);
+        });
+
+        dropzone.addEventListener('drop', (e) => {
+            const dt = e.dataTransfer;
+            const files = dt.files;
+            if (files.length > 0) {
+                document.getElementById('file-input').files = files;
+                handleFileSelect(document.getElementById('file-input'));
+            }
+        });
+
+        // File Selector handler
+        function handleFileSelect(inputElement) {
+            const file = inputElement.files[0];
+            if (!file) return;
+
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                selectedImageData = e.target.result; // Base64 data URL
+                
+                // Show preview UI
+                document.getElementById('dropzone').style.display = 'none';
+                
+                const previewImg = document.getElementById('upload-preview-img');
+                previewImg.src = e.target.result;
+                document.getElementById('upload-preview-panel').style.display = 'flex';
+            };
+            reader.readAsDataURL(file);
+        }
+
+        function clearUploadPreview() {
+            selectedImageData = null;
+            document.getElementById('file-input').value = '';
+            document.getElementById('upload-preview-panel').style.display = 'none';
+            document.getElementById('dropzone').style.display = 'flex';
+        }
+
+        // Webcam API Handlers
+        async function toggleWebcam() {
+            const video = document.getElementById('webcam-video');
+            const toggleBtn = document.getElementById('webcam-toggle-btn');
+            const captureBtn = document.getElementById('webcam-capture-btn');
+            const statusLabel = document.getElementById('webcam-status-label');
+
+            if (webcamStream) {
+                // Stop camera
+                stopWebcam();
+            } else {
+                // Start camera
+                try {
+                    statusLabel.innerText = "Connecting to webcam...";
+                    webcamStream = await navigator.mediaDevices.getUserMedia({ 
+                        video: { width: 640, height: 480 } 
+                    });
+                    video.srcObject = webcamStream;
+                    toggleBtn.innerText = "Stop Camera";
+                    captureBtn.disabled = false;
+                    statusLabel.style.display = 'none';
+                } catch (err) {
+                    console.error("Webcam access error:", err);
+                    statusLabel.innerText = "Error: Webcam is blocked or in use.";
+                    alert("Could not access system webcam. Verify permissions or use 'Upload Photo' tab.");
+                }
+            }
+        }
+
+        function stopWebcam() {
+            const video = document.getElementById('webcam-video');
+            const toggleBtn = document.getElementById('webcam-toggle-btn');
+            const captureBtn = document.getElementById('webcam-capture-btn');
+            const statusLabel = document.getElementById('webcam-status-label');
+
+            if (webcamStream) {
+                webcamStream.getTracks().forEach(track => track.stop());
+                webcamStream = null;
+            }
+            video.srcObject = null;
+            toggleBtn.innerText = "Start Camera";
+            captureBtn.disabled = true;
+            statusLabel.innerText = "Camera feed is closed. Click \"Start Camera\".";
+            statusLabel.style.display = 'block';
+        }
+
+        function captureWebcamSnap() {
+            const video = document.getElementById('webcam-video');
+            const canvas = document.getElementById('capture-canvas');
+            const previewImg = document.getElementById('webcam-preview-img');
+            const previewPanel = document.getElementById('webcam-preview-panel');
+
+            // Match canvas dims to video feed
+            canvas.width = video.videoWidth || 640;
+            canvas.height = video.videoHeight || 480;
+
+            const ctx = canvas.getContext('2d');
+            
+            // Mirror image draw since video is mirrored
+            ctx.translate(canvas.width, 0);
+            ctx.scale(-1, 1);
+            
+            ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+            
+            // Save base64 image data
+            const dataUrl = canvas.toDataURL('image/jpeg', 0.95);
+            selectedImageData = dataUrl;
+
+            // Render preview
+            previewImg.src = dataUrl;
+            previewPanel.style.display = 'flex';
+            
+            // Auto close webcam stream once snapped to conserve resources
+            stopWebcam();
+        }
+
+        function clearWebcamPreview() {
+            selectedImageData = null;
+            document.getElementById('webcam-preview-panel').style.display = 'none';
+        }
+
+        // Submitting Registration form data to the server
+        async function submitRegistration(event) {
+            event.preventDefault();
+
+            const roll = document.getElementById('roll_number').value.trim();
+            const name = document.getElementById('student_name').value.trim();
+            const sClass = document.getElementById('student_class').value.trim();
+            const alertBox = document.getElementById('alert-msg');
+            const submitBtn = document.getElementById('btn-submit-form');
+            const spinner = document.getElementById('btn-spinner');
+
+            if (!roll || !name || !sClass) {
+                showAlert("Please fill in all form details.", "error");
+                return;
+            }
+
+            if (!selectedImageData) {
+                showAlert("Please provide a face image (upload a file or snap from webcam).", "error");
+                return;
+            }
+
+            // Show loading UI
+            submitBtn.disabled = true;
+            spinner.style.display = 'block';
+            alertBox.style.display = 'none';
+
+            try {
+                const payload = {
+                    roll_number: roll,
+                    name: name,
+                    student_class: sClass,
+                    image: selectedImageData
+                };
+
+                const res = await fetch(`${API_BASE}/students/register`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+
+                const result = await res.json();
+
+                if (!res.ok) {
+                    throw new Error(result.message || "Registration failed.");
+                }
+
+                showAlert(result.message || "Student registered successfully!", "success");
+                
+                // Clear form inputs
+                document.getElementById('register-form').reset();
+                clearUploadPreview();
+                clearWebcamPreview();
+                
+            } catch (err) {
+                console.error("Registration error:", err);
+                showAlert(err.message || "Could not connect to Flask API. Verify backend is running.", "error");
+            } finally {
+                submitBtn.disabled = false;
+                spinner.style.display = 'none';
+            }
+        }
+
+        function showAlert(msg, type) {
+            const alertBox = document.getElementById('alert-msg');
+            alertBox.innerText = msg;
+            alertBox.className = `alert-box ${type}`;
+            alertBox.style.display = 'block';
+            
+            // Scroll to alert
+            alertBox.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+        }
+    </script>
+</body>
+</html>

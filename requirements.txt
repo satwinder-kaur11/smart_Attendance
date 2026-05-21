@@ -1,0 +1,10 @@
+opencv-python
+deepface
+flask
+flask-cors
+pandas
+matplotlib
+numpy
+Pillow
+tf-keras
+cv2

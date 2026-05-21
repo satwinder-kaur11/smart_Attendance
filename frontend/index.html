@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="Live classroom attendance scanning console featuring face recognition and real-time student sentiment tracking.">
+    <title>Live Monitor - Smart Attendance System</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <header>
+        <div class="logo">
+            <div class="logo-dot"></div>
+            SmartAttend AI
+        </div>
+        <nav>
+            <ul>
+                <li><a href="index.html" class="active">Live Monitor</a></li>
+                <li><a href="dashboard.html">Teacher Analytics</a></li>
+                <li><a href="register.html">Register Student</a></li>
+            </ul>
+        </nav>
+    </header>
+
+    <main>
+        <div style="margin-bottom: 2rem;">
+            <h1 style="font-size: 2rem; font-weight: 800; background: linear-gradient(135deg, #ffffff 0%, #94a3b8 100%); -webkit-background-clip: text; -webkit-text-fill-color: transparent; margin-bottom: 0.5rem;">
+                Real-Time Attendance Scanning
+            </h1>
+            <p style="color: var(--text-secondary); font-size: 0.95rem;">
+                Webcam is scanning the classroom. Students detected inside the camera frame are matched against registered templates and logged.
+            </p>
+        </div>
+
+        <div class="layout-split">
+            <div class="glass-card" style="display: flex; flex-direction: column; gap: 1.5rem; padding: 1.5rem;">
+                <div style="display: flex; justify-content: space-between; align-items: center;">
+                    <h2 style="font-size: 1.15rem; font-weight: 700;">Camera Feed</h2>
+                    <div class="video-status-tag" id="camera-status">
+                        <div class="status-dot" id="camera-status-dot"></div>
+                        <span id="camera-status-text">LIVE STREAM</span>
+                    </div>
+                </div>
+                
+                <div class="video-panel">
+                    <img src="http://127.0.

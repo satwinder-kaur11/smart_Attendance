@@ -1,0 +1,275 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="Classroom emotion logs dashboard containing engagement indexes, aggregate mood distributions, and chart reports.">
+    <title>Teacher Analytics - Smart Attendance System</title>
+    <link rel="stylesheet" href="style.css">
+    <!-- Chart.js CDN for graphics -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<body>
+    <header>
+        <div class="logo">
+            <div class="logo-dot"></div>
+            SmartAttend AI
+        </div>
+        <nav>
+            <ul>
+                <li><a href="index.html">Live Monitor</a></li>
+                <li><a href="dashboard.html" class="active">Teacher Analytics</a></li>
+                <li><a href="register.html">Register Student</a></li>
+            </ul>
+        </nav>
+    </header>
+
+    <main>
+        <!-- Filter Actions Row -->
+        <div class="dashboard-actions">
+            <div>
+                <h1 style="font-size: 2rem; font-weight: 800; background: linear-gradient(135deg, #ffffff 0%, #94a3b8 100%); -webkit-background-clip: text; -webkit-text-fill-color: transparent; margin-bottom: 0.25rem;">
+                    Teacher Analytics & Insights
+                </h1>
+                <p style="color: var(--text-secondary); font-size: 0.95rem;">
+                    Review historical trends, student metrics, and aggregated sentiment scores.
+                </p>
+            </div>
+            
+            <div class="filter-group">
+                <label for="analytics-date">Filter Date</label>
+                <input type="date" id="analytics-date" onchange="loadAnalyticsData()">
+            </div>
+        </div>
+
+        <!-- Metrics Row -->
+        <div class="metrics-row">
+            <!-- Engagement Card -->
+            <div class="glass-card score-card">
+                <span class="score-title">Class Engagement Score</span>
+                <div class="score-value" id="engagement-score">--%</div>
+                <div>
+                    <span class="score-title">Assessment criteria</span>
+                    <p class="score-description">
+                        Represents the percentage of overall student frames logged with positive states (Happy, Neutral, or Surprised) out of total log inputs today.
+                    </p>
+                </div>
+            </div>
+
+            <!-- Total logs card -->
+            <div class="glass-card" style="display: flex; flex-direction: column; justify-content: space-between; border-left: 4px solid var(--neon-blue);">
+                <div style="display: flex; justify-content: space-between;">
+                    <div>
+                        <span class="score-title" style="display: block; margin-bottom: 0.5rem;">Emotion Samples Today</span>
+                        <h2 style="font-size: 2.2rem; font-weight: 800;" id="total-samples-val">0</h2>
+                    </div>
+                    <div style="background: rgba(0, 240, 255, 0.1); border-radius: 12px; padding: 0.75rem; display: flex; align-items: center; justify-content: center; height: 50px; width: 50px;">
+                        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="var(--neon-blue)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="filter: drop-shadow(var(--shadow-blue))"><path d="M21.21 15.89A10 10 0 1 1 8 2.83"></path><path d="M22 12A10 10 0 0 0 12 2v10z"></path></svg>
+                    </div>
+                </div>
+                
+                <div style="border-top: 1px solid rgba(255,255,255,0.06); padding-top: 0.75rem; margin-top: 1rem; display: flex; justify-content: space-between; font-size: 0.85rem; color: var(--text-secondary);">
+                    <span>Dominant State:</span>
+                    <span style="font-weight: 700; color: var(--text-primary);" id="dominant-sentiment-val">Neutral</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- Charts Grid Section -->
+        <div class="charts-grid">
+            <!-- Left Side: Bar Chart -->
+            <div class="glass-card chart-card">
+                <div class="chart-header">
+                    <h3>State Frequency Breakdown</h3>
+                    <p style="font-size: 0.8rem; color: var(--text-secondary); margin-top: 0.2rem;">Matches total detections captured inside the target date.</p>
+                </div>
+                <div class="chart-wrapper">
+                    <canvas id="barChart"></canvas>
+                </div>
+            </div>
+
+            <!-- Right Side: Donut Chart -->
+            <div class="glass-card chart-card">
+                <div class="chart-header">
+                    <h3>Proportion Distribution</h3>
+                    <p style="font-size: 0.8rem; color: var(--text-secondary); margin-top: 0.2rem;">Percentage division of all mood profiles.</p>
+                </div>
+                <div class="chart-wrapper">
+                    <canvas id="donutChart"></canvas>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <footer>
+        <p>&copy; 2026 Smart Attendance System with Emotion Detection. All rights reserved.</p>
+    </footer>
+
+    <script>
+        const API_BASE = "http://localhost:5000/api";
+        
+        // Chart instances
+        let barChartInstance = null;
+        let donutChartInstance = null;
+
+        // Initialize date picker to today's date
+        window.addEventListener('DOMContentLoaded', () => {
+            const dateInput = document.getElementById('analytics-date');
+            const todayStr = new Date().toISOString().split('T')[0];
+            dateInput.value = todayStr;
+            
+            // Set chart default typography colors to dark-mode theme friendly
+            Chart.defaults.color = '#94a3b8';
+            Chart.defaults.font.family = "'Plus Jakarta Sans', sans-serif";
+            
+            loadAnalyticsData();
+        });
+
+        async function loadAnalyticsData() {
+            const dateVal = document.getElementById('analytics-date').value;
+            if (!dateVal) return;
+
+            try {
+                const res = await fetch(`${API_BASE}/analytics/summary?date=${dateVal}`);
+                if (!res.ok) throw new Error("API Connection Error");
+                const data = await res.json();
+
+                // Compute total log samples
+                const totalSamples = Object.values(data).reduce((acc, count) => acc + count, 0);
+                document.getElementById('total-samples-val').innerText = totalSamples;
+
+                // Find and display dominant emotion
+                let maxEmotion = "None";
+                let maxCount = -1;
+                for (const [emotion, count] of Object.entries(data)) {
+                    if (count > maxCount && count > 0) {
+                        maxCount = count;
+                        maxEmotion = emotion.charAt(0).toUpperCase() + emotion.slice(1);
+                    }
+                }
+                document.getElementById('dominant-sentiment-val').innerText = maxEmotion;
+
+                // Calculate Engagement Score: (Happy + Neutral + Surprise) / Total * 100
+                const positiveLogs = (data.happy || 0) + (data.neutral || 0) + (data.surprise || 0);
+                const scoreElement = document.getElementById('engagement-score');
+                if (totalSamples > 0) {
+                    const engagementPct = Math.round((positiveLogs / totalSamples) * 100);
+                    scoreElement.innerText = `${engagementPct}%`;
+                    
+                    // Style color dynamically
+                    if (engagementPct >= 75) {
+                        scoreElement.style.background = 'linear-gradient(to right, #ffffff, #39ff14)';
+                    } else if (engagementPct >= 50) {
+                        scoreElement.style.background = 'linear-gradient(to right, #ffffff, #00f0ff)';
+                    } else {
+                        scoreElement.style.background = 'linear-gradient(to right, #ffffff, #ff073a)';
+                    }
+                    scoreElement.style.webkitBackgroundClip = 'text';
+                    scoreElement.style.webkitTextFillColor = 'transparent';
+                } else {
+                    scoreElement.innerText = "N/A";
+                    scoreElement.style.webkitTextFillColor = '#94a3b8';
+                }
+
+                // Render Charts
+                renderCharts(data);
+            } catch (err) {
+                console.error("Error retrieving analytics summary:", err);
+                alert("Error connecting to server. Confirm that 'backend/app.py' is running on port 5000.");
+            }
+        }
+
+        function renderCharts(data) {
+            const labels = ['Happy', 'Neutral', 'Surprise', 'Sad', 'Angry', 'Fear', 'Disgust'];
+            const counts = [
+                data.happy || 0,
+                data.neutral || 0,
+                data.surprise || 0,
+                data.sad || 0,
+                data.angry || 0,
+                data.fear || 0,
+                data.disgust || 0
+            ];
+
+            const neonColors = [
+                '#39ff14', // Happy -> Green
+                '#00f0ff', // Neutral -> Blue
+                '#bd00ff', // Surprise -> Purple
+                '#ff073a', // Sad -> Red
+                '#ff7300', // Angry -> Orange
+                '#f59e0b', // Fear -> Amber
+                '#84cc16'  // Disgust -> Lime
+            ];
+
+            const borderColors = neonColors.map(color => color);
+            const backgroundColors = neonColors.map(color => color + '30'); // Add transparency (20%)
+
+            // Destory existing charts to prevent overlapping rendering bugs
+            if (barChartInstance) barChartInstance.destroy();
+            if (donutChartInstance) donutChartInstance.destroy();
+
+            // 1. Create Bar Chart
+            const ctxBar = document.getElementById('barChart').getContext('2d');
+            barChartInstance = new Chart(ctxBar, {
+                type: 'bar',
+                data: {
+                    labels: labels,
+                    datasets: [{
+                        label: 'Log Count',
+                        data: counts,
+                        backgroundColor: backgroundColors,
+                        borderColor: borderColors,
+                        borderWidth: 1.5,
+                        borderRadius: 6
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: { display: false }
+                    },
+                    scales: {
+                        x: {
+                            grid: { color: 'rgba(255, 255, 255, 0.05)' }
+                        },
+                        y: {
+                            grid: { color: 'rgba(255, 255, 255, 0.05)' },
+                            ticks: { precision: 0 }
+                        }
+                    }
+                }
+            });
+
+            // 2. Create Donut Chart
+            const ctxDonut = document.getElementById('donutChart').getContext('2d');
+            donutChartInstance = new Chart(ctxDonut, {
+                type: 'doughnut',
+                data: {
+                    labels: labels,
+                    datasets: [{
+                        data: counts,
+                        backgroundColor: backgroundColors,
+                        borderColor: borderColors,
+                        borderWidth: 1.5
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            position: 'right',
+                            labels: {
+                                boxWidth: 12,
+                                padding: 15
+                            }
+                        }
+                    },
+                    cutout: '65%'
+                }
+            });
+        }
+    </script>
+</body>
+</html>
